@@ -33,7 +33,7 @@ export default function TransactionTable({ transactions, showBalance = true, sho
             </th>
             {showAddedBy ? (
               <th scope="col" className="px-4 py-3 font-medium">
-                Added by
+                User
               </th>
             ) : null}
             <th scope="col" className="px-4 py-3 text-right font-medium">
