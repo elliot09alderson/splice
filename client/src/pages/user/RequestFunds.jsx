@@ -91,16 +91,21 @@ export default function RequestFunds() {
             {history.map((r) => {
               const style = STATUS_STYLE[r.status] || STATUS_STYLE.pending;
               const Icon = style.icon;
+              const amountLabel = r.status === "approved" ? "Disbursed" : "Requested";
               return (
                 <div
                   key={r.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3"
                 >
                   <div>
-                    <p className="font-mono text-sm font-medium text-foreground">{formatMoney(r.amount)}</p>
+                    <p className="font-mono text-sm font-medium text-foreground">
+                      <span className="font-sans font-normal text-muted-foreground">{amountLabel}: </span>
+                      {formatMoney(r.amount)}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {r.note ? `${r.note} · ` : ""}
-                      {formatDateTime(r.createdAt)}
+                      Requested {formatDateTime(r.createdAt)}
+                      {r.decidedAt ? ` · Decided ${formatDateTime(r.decidedAt)}` : ""}
                     </p>
                   </div>
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${style.className}`}>
