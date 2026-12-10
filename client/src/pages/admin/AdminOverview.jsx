@@ -136,9 +136,9 @@ export default function AdminOverview() {
           )}
         </div>
 
-        <div className="mt-8 flex items-center justify-between">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-foreground">Borrowers</h2>
-          <Button onClick={() => setShowModal(true)}>
+          <Button onClick={() => setShowModal(true)} className="w-full sm:w-auto">
             <Plus size={16} aria-hidden="true" />
             Add borrower
           </Button>

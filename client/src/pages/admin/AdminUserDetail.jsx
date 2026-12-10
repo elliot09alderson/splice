@@ -266,7 +266,7 @@ export default function AdminUserDetail() {
                     </select>
                   </Field>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Amount (₹)" id="tx-amount">
                       <input
                         id="tx-amount"
@@ -336,7 +336,7 @@ export default function AdminUserDetail() {
                     />
                   </Field>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Interest rate (%/mo)" id="set-roi">
                       <input
                         id="set-roi"

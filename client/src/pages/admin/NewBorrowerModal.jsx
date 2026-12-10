@@ -83,7 +83,7 @@ export default function NewBorrowerModal({ onClose, onCreated }) {
           />
         </Field>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Opening amount (₹)" id="nb-principal">
             <input
               id="nb-principal"
@@ -110,7 +110,7 @@ export default function NewBorrowerModal({ onClose, onCreated }) {
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Billing day of month" id="nb-day" hint="1–28">
             <input
               id="nb-day"

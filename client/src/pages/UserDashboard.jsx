@@ -112,12 +112,12 @@ export default function UserDashboard() {
             </div>
 
             <div className="mt-8">
-              <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <History size={16} className="text-muted-foreground" aria-hidden="true" />
                   <h2 className="text-sm font-semibold text-foreground">Recent transactions</h2>
                 </div>
-                <Button variant="secondary" onClick={handleDownload} loading={downloading}>
+                <Button variant="secondary" onClick={handleDownload} loading={downloading} className="w-full sm:w-auto">
                   <FileDown size={16} aria-hidden="true" />
                   Download statement (PDF)
                 </Button>
