@@ -14,7 +14,7 @@ export default defineConfig({
       manifest: {
         name: 'Splice',
         short_name: 'Splice',
-        description: 'Personal lending, tracked properly.',
+        description: 'Fintech-grade tracking for personal loans.',
         theme_color: '#020617',
         background_color: '#020617',
         display: 'standalone',

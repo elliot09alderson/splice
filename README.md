@@ -1,6 +1,6 @@
 # Splice
 
-Personal lending, tracked properly.
+Fintech-grade tracking for personal loans.
 
 Splice is a small two-panel web app for tracking money lent to friends/family: who owes what, monthly interest, due dates, repayments, and late fees — with a borrower-facing dashboard and an admin panel.
 
