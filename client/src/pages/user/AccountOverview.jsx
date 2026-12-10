@@ -32,9 +32,9 @@ export default function AccountOverview() {
       .get("/me/transactions")
       .then(({ data: statement }) => {
         if (!active) return;
+        // API now returns the ledger oldest -> newest directly.
         setTransactions(statement.transactions);
-        const ordered = [...statement.transactions].reverse();
-        setChartPoints(ordered.map((t) => ({ date: t.date, value: t.principalAfter })));
+        setChartPoints(statement.transactions.map((t) => ({ date: t.date, value: t.principalAfter })));
       })
       .catch(() => {
         if (active) setChartPoints([]);

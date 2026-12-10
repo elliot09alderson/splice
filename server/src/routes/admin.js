@@ -98,10 +98,13 @@ router.get("/users/:id", async (req, res) => {
 
   await accrueInterest(user, req.user._id);
 
-  const [transactions, disbursementDate] = await Promise.all([
-    Transaction.find({ user: user._id }).sort({ date: -1, createdAt: 1 }).limit(50).populate("createdBy", "name"),
+  const [recentTransactions, disbursementDate] = await Promise.all([
+    Transaction.find({ user: user._id }).sort({ date: -1, createdAt: -1 }).limit(50).populate("createdBy", "name"),
     getDisbursementDate(user._id),
   ]);
+  // Fetched newest-first to correctly capture the most recent 50, then reversed so
+  // the ledger always reads oldest -> newest, top to bottom, with one consistent rule.
+  const transactions = recentTransactions.reverse();
 
   res.json({
     user: { ...summarize(user), disbursementDate },

@@ -16,11 +16,14 @@ router.get("/dashboard", requireAuth, async (req, res) => {
   const user = req.user;
   await accrueInterest(user, user._id);
 
-  const [transactions, pendingRequest, disbursementDate] = await Promise.all([
-    Transaction.find({ user: user._id }).sort({ date: -1, createdAt: 1 }).limit(5).populate("createdBy", "name role"),
+  const [recentTransactions, pendingRequest, disbursementDate] = await Promise.all([
+    Transaction.find({ user: user._id }).sort({ date: -1, createdAt: -1 }).limit(5).populate("createdBy", "name role"),
     LoanRequest.findOne({ user: user._id, status: "pending" }).sort({ createdAt: -1 }),
     getDisbursementDate(user._id),
   ]);
+  // Fetched newest-first to correctly capture the most recent 5, then reversed so
+  // the ledger always reads oldest -> newest, top to bottom, with one consistent rule.
+  const transactions = recentTransactions.reverse();
 
   res.json({
     principal: user.principal,
@@ -78,10 +81,11 @@ router.get("/transactions", requireAuth, async (req, res) => {
   const user = req.user;
   await accrueInterest(user, user._id);
 
-  const transactions = await Transaction.find({ user: user._id })
-    .sort({ date: -1, createdAt: 1 })
+  const recentTransactions = await Transaction.find({ user: user._id })
+    .sort({ date: -1, createdAt: -1 })
     .limit(500)
     .populate("createdBy", "name role");
+  const transactions = recentTransactions.reverse();
 
   res.json({
     user: { name: user.name, phone: user.phone, roiPercent: user.roiPercent, principal: user.principal },
