@@ -7,7 +7,7 @@ export default function StatCard({ icon: Icon, label, value, hint, tone = "defau
   };
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-5 flex flex-col gap-3">
+    <div className="rounded-xl border border-border bg-surface p-5 flex flex-col gap-3 shadow-[0_1px_3px_rgba(0,0,0,0.2)] transition-shadow duration-200 hover:shadow-[0_4px_16px_rgba(0,0,0,0.3)]">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-muted-foreground">{label}</span>
         {Icon ? (

@@ -2,7 +2,9 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
-import UserDashboard from "./pages/UserDashboard";
+import UserLayout from "./pages/user/UserLayout";
+import AccountOverview from "./pages/user/AccountOverview";
+import RequestFunds from "./pages/user/RequestFunds";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminUserDetail from "./pages/admin/AdminUserDetail";
 
@@ -20,7 +22,10 @@ export default function App() {
         <Route path="/login" element={<Login />} />
 
         <Route element={<ProtectedRoute role="user" />}>
-          <Route path="/dashboard" element={<UserDashboard />} />
+          <Route path="/dashboard" element={<UserLayout />}>
+            <Route index element={<AccountOverview />} />
+            <Route path="requests" element={<RequestFunds />} />
+          </Route>
         </Route>
 
         <Route element={<ProtectedRoute role="admin" />}>

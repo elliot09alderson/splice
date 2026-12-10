@@ -7,6 +7,7 @@ import AppHeader from "../../components/AppHeader";
 import StatCard from "../../components/StatCard";
 import Button from "../../components/Button";
 import PaymentStatusBadge from "../../components/PaymentStatusBadge";
+import BorrowerBarChart from "../../components/BorrowerBarChart";
 import NewBorrowerModal from "./NewBorrowerModal";
 
 export default function AdminOverview() {
@@ -76,6 +77,12 @@ export default function AdminOverview() {
             value={overview ? formatMoney(overview.totalInterestDue) : "—"}
           />
         </div>
+
+        {users ? (
+          <div className="mt-6">
+            <BorrowerBarChart borrowers={users} />
+          </div>
+        ) : null}
 
         <div className="mt-8">
           <div className="mb-3 flex items-center gap-2">

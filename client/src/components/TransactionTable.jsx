@@ -1,6 +1,6 @@
 import { Inbox } from "lucide-react";
 import TransactionBadge from "./TransactionBadge";
-import { formatDate, formatMoney } from "../lib/format";
+import { formatDate, formatMoney, transactionRef } from "../lib/format";
 
 const INCREASES_DEBT = new Set(["disbursement", "interest_charge", "adjustment"]);
 
@@ -16,9 +16,12 @@ export default function TransactionTable({ transactions, showBalance = true, sho
 
   return (
     <div className="overflow-x-auto rounded-xl border border-border">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className="w-full min-w-[760px] text-left text-sm">
         <thead>
           <tr className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+            <th scope="col" className="px-4 py-3 font-medium">
+              Txn ID
+            </th>
             <th scope="col" className="px-4 py-3 font-medium">
               Date
             </th>
@@ -48,6 +51,9 @@ export default function TransactionTable({ transactions, showBalance = true, sho
             const increases = INCREASES_DEBT.has(t.type);
             return (
               <tr key={t.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors duration-150">
+                <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-muted-foreground" title={t.id}>
+                  {transactionRef(t)}
+                </td>
                 <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{formatDate(t.date)}</td>
                 <td className="px-4 py-3">
                   <TransactionBadge type={t.type} />

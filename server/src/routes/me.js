@@ -7,16 +7,20 @@ import { accrueInterest } from "../services/interestAccrual.js";
 
 const router = Router();
 
+async function getDisbursementDate(userId) {
+  const first = await Transaction.findOne({ user: userId, type: "disbursement" }).sort({ date: 1 });
+  return first?.date || null;
+}
+
 router.get("/dashboard", requireAuth, async (req, res) => {
   const user = req.user;
   await accrueInterest(user, user._id);
 
-  const transactions = await Transaction.find({ user: user._id })
-    .sort({ date: -1 })
-    .limit(5)
-    .populate("createdBy", "name role");
-
-  const pendingRequest = await LoanRequest.findOne({ user: user._id, status: "pending" }).sort({ createdAt: -1 });
+  const [transactions, pendingRequest, disbursementDate] = await Promise.all([
+    Transaction.find({ user: user._id }).sort({ date: -1 }).limit(5).populate("createdBy", "name role"),
+    LoanRequest.findOne({ user: user._id, status: "pending" }).sort({ createdAt: -1 }),
+    getDisbursementDate(user._id),
+  ]);
 
   res.json({
     principal: user.principal,
@@ -26,6 +30,7 @@ router.get("/dashboard", requireAuth, async (req, res) => {
     paymentStatus: user.paymentStatus,
     creditLimit: user.creditLimit,
     availableToRequest: Math.max(0, Math.round((user.creditLimit - user.principal) * 100) / 100),
+    disbursementDate,
     pendingRequest: pendingRequest
       ? { id: pendingRequest._id, amount: pendingRequest.amount, note: pendingRequest.note, createdAt: pendingRequest.createdAt }
       : null,

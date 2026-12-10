@@ -1,14 +1,22 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import { formatDate, formatMoney, TRANSACTION_LABELS } from "./format";
+import { formatDate, transactionRef, TRANSACTION_LABELS } from "./format";
 
 const INCREASES_DEBT = new Set(["disbursement", "interest_charge", "adjustment"]);
+
+// jsPDF's built-in fonts (Helvetica/WinAnsi) can't render the ₹ glyph — it comes
+// out as a garbled character and throws off that line's kerning. Use a plain
+// "Rs." prefix in the PDF only; the web UI keeps ₹ since browsers render it fine.
+function formatMoneyPdf(amount) {
+  const n = Number(amount) || 0;
+  return `Rs. ${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 export function downloadStatementPdf({ user, transactions }) {
   const doc = new jsPDF();
 
   doc.setFontSize(18);
-  doc.text("Splice — Transaction Statement", 14, 18);
+  doc.text("Splice - Transaction Statement", 14, 18);
 
   doc.setFontSize(10);
   doc.setTextColor(90);
@@ -19,21 +27,22 @@ export function downloadStatementPdf({ user, transactions }) {
   doc.text(`Borrower: ${user.name}`, 14, 35);
   doc.text(`Phone: ${user.phone}`, 14, 41);
   doc.text(`Interest rate: ${user.roiPercent}% / month`, 14, 47);
-  doc.text(`Current outstanding: ${formatMoney(user.principal)}`, 14, 53);
+  doc.text(`Current outstanding: ${formatMoneyPdf(user.principal)}`, 14, 53);
 
   autoTable(doc, {
     startY: 62,
-    head: [["Date", "Type", "Note / charge reason", "Amount", "Balance after"]],
+    head: [["Txn ID", "Date", "Type", "Note / charge reason", "Amount", "Balance after"]],
     body: transactions.map((t) => [
+      transactionRef(t),
       formatDate(t.date),
       TRANSACTION_LABELS[t.type] || t.type,
-      t.note || "—",
-      `${INCREASES_DEBT.has(t.type) ? "+" : "-"}${formatMoney(t.amount)}`,
-      formatMoney(t.principalAfter),
+      t.note || "-",
+      `${INCREASES_DEBT.has(t.type) ? "+" : "-"}${formatMoneyPdf(t.amount)}`,
+      formatMoneyPdf(t.principalAfter),
     ]),
-    styles: { fontSize: 9 },
+    styles: { fontSize: 8 },
     headStyles: { fillColor: [15, 23, 42] },
-    columnStyles: { 3: { halign: "right" }, 4: { halign: "right" } },
+    columnStyles: { 4: { halign: "right" }, 5: { halign: "right" } },
   });
 
   const fileSafeName = user.name.replace(/[^a-z0-9]+/gi, "_").toLowerCase();

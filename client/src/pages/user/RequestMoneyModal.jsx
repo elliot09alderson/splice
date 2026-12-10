@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { api, apiErrorMessage } from "../lib/api";
-import { formatMoney } from "../lib/format";
-import Field, { inputClass } from "../components/Field";
-import Button from "../components/Button";
-import Modal from "../components/Modal";
+import { api, apiErrorMessage } from "../../lib/api";
+import { formatMoney } from "../../lib/format";
+import Field, { inputClass } from "../../components/Field";
+import Button from "../../components/Button";
+import Modal from "../../components/Modal";
 
 export default function RequestMoneyModal({ available, onClose, onSubmitted }) {
   const [amount, setAmount] = useState("");

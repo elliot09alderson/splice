@@ -26,6 +26,11 @@ function summarize(user) {
   };
 }
 
+async function getDisbursementDate(userId) {
+  const first = await Transaction.findOne({ user: userId, type: "disbursement" }).sort({ date: 1 });
+  return first?.date || null;
+}
+
 router.get("/overview", async (req, res) => {
   const users = await User.find({ role: "user" });
   for (const u of users) {
@@ -93,13 +98,13 @@ router.get("/users/:id", async (req, res) => {
 
   await accrueInterest(user, req.user._id);
 
-  const transactions = await Transaction.find({ user: user._id })
-    .sort({ date: -1 })
-    .limit(50)
-    .populate("createdBy", "name");
+  const [transactions, disbursementDate] = await Promise.all([
+    Transaction.find({ user: user._id }).sort({ date: -1 }).limit(50).populate("createdBy", "name"),
+    getDisbursementDate(user._id),
+  ]);
 
   res.json({
-    user: summarize(user),
+    user: { ...summarize(user), disbursementDate },
     transactions: transactions.map((t) => ({
       id: t._id,
       type: t.type,
