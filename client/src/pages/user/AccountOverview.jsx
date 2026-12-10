@@ -10,6 +10,7 @@ import Button from "../../components/Button";
 
 export default function AccountOverview() {
   const [data, setData] = useState(null);
+  const [transactions, setTransactions] = useState(null);
   const [chartPoints, setChartPoints] = useState(null);
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
@@ -31,6 +32,7 @@ export default function AccountOverview() {
       .get("/me/transactions")
       .then(({ data: statement }) => {
         if (!active) return;
+        setTransactions(statement.transactions);
         const ordered = [...statement.transactions].reverse();
         setChartPoints(ordered.map((t) => ({ date: t.date, value: t.principalAfter })));
       })
@@ -115,7 +117,7 @@ export default function AccountOverview() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <History size={16} className="text-muted-foreground" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-foreground">Recent transactions</h2>
+            <h2 className="text-sm font-semibold text-foreground">Transaction history</h2>
           </div>
           <Button variant="secondary" onClick={handleDownload} loading={downloading} className="w-full sm:w-auto">
             <FileDown size={16} aria-hidden="true" />
@@ -127,7 +129,11 @@ export default function AccountOverview() {
             {downloadError}
           </p>
         ) : null}
-        <TransactionTable transactions={data.transactions} showAddedBy />
+        {transactions ? (
+          <TransactionTable transactions={transactions} showAddedBy />
+        ) : (
+          <p className="text-sm text-muted-foreground">Loading transactions…</p>
+        )}
       </div>
     </>
   );
