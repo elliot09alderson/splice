@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Wallet, Percent, CalendarClock, History, FileDown } from "lucide-react";
+import { Wallet, Percent, CalendarClock, History, FileDown, Banknote, Clock3 } from "lucide-react";
 import { api, apiErrorMessage } from "../lib/api";
 import { formatDate, formatMoney, daysUntil } from "../lib/format";
 import AppHeader from "../components/AppHeader";
@@ -7,26 +7,24 @@ import StatCard from "../components/StatCard";
 import TransactionTable from "../components/TransactionTable";
 import PaymentStatusBadge from "../components/PaymentStatusBadge";
 import Button from "../components/Button";
+import RequestMoneyModal from "./RequestMoneyModal";
 
 export default function UserDashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const [showRequestModal, setShowRequestModal] = useState(false);
+
+  function load() {
+    return api
+      .get("/me/dashboard")
+      .then(({ data }) => setData(data))
+      .catch((err) => setError(apiErrorMessage(err, "Could not load your dashboard")));
+  }
 
   useEffect(() => {
-    let active = true;
-    api
-      .get("/me/dashboard")
-      .then(({ data }) => {
-        if (active) setData(data);
-      })
-      .catch((err) => {
-        if (active) setError(apiErrorMessage(err, "Could not load your dashboard"));
-      });
-    return () => {
-      active = false;
-    };
+    load();
   }, []);
 
   async function handleDownload() {
@@ -58,7 +56,7 @@ export default function UserDashboard() {
           <p className="text-sm text-muted-foreground">Loading your dashboard…</p>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard icon={Wallet} label="Outstanding principal" value={formatMoney(data.principal)} />
               <StatCard
                 icon={Percent}
@@ -73,6 +71,12 @@ export default function UserDashboard() {
                 tone="warning"
                 hint={`Due ${formatDate(data.dueDate)} (${daysUntil(data.dueDate)} days)`}
               />
+              <StatCard
+                icon={Banknote}
+                label="Available to request"
+                value={formatMoney(data.availableToRequest)}
+                hint={`Limit ${formatMoney(data.creditLimit)}`}
+              />
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
@@ -85,6 +89,26 @@ export default function UserDashboard() {
                   A 10% late fee was added — see it below in your transactions.
                 </span>
               ) : null}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+              {data.pendingRequest ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <Clock3 size={16} className="text-warning" aria-hidden="true" />
+                  <span className="text-foreground">
+                    Request for {formatMoney(data.pendingRequest.amount)} is awaiting admin approval.
+                  </span>
+                </div>
+              ) : (
+                <span className="text-sm text-muted-foreground">Need more money? Ask your admin to disburse more.</span>
+              )}
+              <Button
+                variant="secondary"
+                onClick={() => setShowRequestModal(true)}
+                disabled={Boolean(data.pendingRequest) || data.availableToRequest <= 0}
+              >
+                Request more money
+              </Button>
             </div>
 
             <div className="mt-8">
@@ -107,6 +131,17 @@ export default function UserDashboard() {
             </div>
           </>
         )}
+
+        {showRequestModal && data ? (
+          <RequestMoneyModal
+            available={data.availableToRequest}
+            onClose={() => setShowRequestModal(false)}
+            onSubmitted={() => {
+              setShowRequestModal(false);
+              load();
+            }}
+          />
+        ) : null}
       </main>
     </div>
   );

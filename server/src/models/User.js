@@ -13,6 +13,9 @@ const userSchema = new mongoose.Schema(
     // current amount this person owes
     principal: { type: Number, default: 0, min: 0 },
 
+    // maximum total principal this borrower may be disbursed, across all top-ups
+    creditLimit: { type: Number, default: 200000, min: 0 },
+
     // day of month (1-28) interest/EMI is due on
     billingDay: { type: Number, default: 1, min: 1, max: 28 },
 

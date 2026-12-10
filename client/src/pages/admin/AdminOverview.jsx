@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, Wallet, Percent, Plus, ChevronRight, CircleOff } from "lucide-react";
+import { Users, Wallet, Percent, Plus, ChevronRight, CircleOff, Inbox, Check, X } from "lucide-react";
 import { api, apiErrorMessage } from "../../lib/api";
-import { formatDate, formatMoney } from "../../lib/format";
+import { formatDate, formatDateTime, formatMoney } from "../../lib/format";
 import AppHeader from "../../components/AppHeader";
 import StatCard from "../../components/StatCard";
 import Button from "../../components/Button";
@@ -13,17 +13,22 @@ export default function AdminOverview() {
   const navigate = useNavigate();
   const [overview, setOverview] = useState(null);
   const [users, setUsers] = useState(null);
+  const [requests, setRequests] = useState(null);
   const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [decidingId, setDecidingId] = useState(null);
+  const [requestError, setRequestError] = useState("");
 
   async function load() {
     try {
-      const [{ data: ov }, { data: list }] = await Promise.all([
+      const [{ data: ov }, { data: list }, { data: reqs }] = await Promise.all([
         api.get("/admin/overview"),
         api.get("/admin/users"),
+        api.get("/admin/requests", { params: { status: "pending" } }),
       ]);
       setOverview(ov);
       setUsers(list.users);
+      setRequests(reqs.requests);
     } catch (err) {
       setError(apiErrorMessage(err, "Could not load admin data"));
     }
@@ -32,6 +37,19 @@ export default function AdminOverview() {
   useEffect(() => {
     load();
   }, []);
+
+  async function decide(id, action) {
+    setRequestError("");
+    setDecidingId(id);
+    try {
+      await api.patch(`/admin/requests/${id}`, { action });
+      load();
+    } catch (err) {
+      setRequestError(apiErrorMessage(err, "Could not update this request"));
+    } finally {
+      setDecidingId(null);
+    }
+  }
 
   return (
     <div className="min-h-svh bg-background">
@@ -57,6 +75,65 @@ export default function AdminOverview() {
             tone="warning"
             value={overview ? formatMoney(overview.totalInterestDue) : "—"}
           />
+        </div>
+
+        <div className="mt-8">
+          <div className="mb-3 flex items-center gap-2">
+            <Inbox size={16} className="text-muted-foreground" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-foreground">Pending requests</h2>
+            {requests && requests.length > 0 ? (
+              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
+                {requests.length}
+              </span>
+            ) : null}
+          </div>
+
+          {requestError ? (
+            <p role="alert" className="mb-3 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {requestError}
+            </p>
+          ) : null}
+
+          {!requests ? null : requests.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+              No pending requests.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {requests.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {r.user?.name || "Unknown"}{" "}
+                      <span className="font-mono text-accent">{formatMoney(r.amount)}</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {r.note ? `${r.note} · ` : ""}
+                      requested {formatDateTime(r.createdAt)}
+                      {r.user ? ` · current ${formatMoney(r.user.principal)} / limit ${formatMoney(r.user.creditLimit)}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      disabled={decidingId === r.id}
+                      onClick={() => decide(r.id, "reject")}
+                    >
+                      <X size={16} aria-hidden="true" />
+                      Reject
+                    </Button>
+                    <Button disabled={decidingId === r.id} onClick={() => decide(r.id, "approve")}>
+                      <Check size={16} aria-hidden="true" />
+                      Approve
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="mt-8 flex items-center justify-between">

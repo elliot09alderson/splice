@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import Transaction from "../models/Transaction.js";
+import LoanRequest from "../models/LoanRequest.js";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { monthlyInterest, nextDueDate, lateFeeAmount, LATE_FEE_PERCENT } from "../utils/interest.js";
 import { accrueInterest } from "../services/interestAccrual.js";
@@ -16,6 +17,7 @@ function summarize(user) {
     phone: user.phone,
     roiPercent: user.roiPercent,
     principal: user.principal,
+    creditLimit: user.creditLimit,
     billingDay: user.billingDay,
     paymentStatus: user.paymentStatus,
     isActive: user.isActive,
@@ -47,7 +49,7 @@ router.get("/users", async (req, res) => {
 });
 
 router.post("/users", async (req, res) => {
-  const { name, phone, password, principal = 0, roiPercent = 4, billingDay = 1 } = req.body || {};
+  const { name, phone, password, principal = 0, roiPercent = 4, billingDay = 1, creditLimit = 200000 } = req.body || {};
 
   if (!name || !phone || !password) {
     return res.status(400).json({ error: "Name, phone and password are required" });
@@ -68,6 +70,7 @@ router.post("/users", async (req, res) => {
     principal: Number(principal) || 0,
     roiPercent: Number(roiPercent) >= 0 ? Number(roiPercent) : 4,
     billingDay: Number(billingDay) || 1,
+    creditLimit: Number(creditLimit) >= 0 ? Number(creditLimit) : 200000,
   });
 
   if (user.principal > 0) {
@@ -115,7 +118,7 @@ router.patch("/users/:id", async (req, res) => {
 
   await accrueInterest(user, req.user._id);
 
-  const { roiPercent, billingDay, name, phone, isActive, password } = req.body || {};
+  const { roiPercent, billingDay, name, phone, isActive, password, creditLimit } = req.body || {};
 
   if (roiPercent !== undefined) {
     if (Number(roiPercent) < 0) return res.status(400).json({ error: "ROI cannot be negative" });
@@ -125,6 +128,10 @@ router.patch("/users/:id", async (req, res) => {
     const day = Number(billingDay);
     if (day < 1 || day > 28) return res.status(400).json({ error: "Billing day must be between 1 and 28" });
     user.billingDay = day;
+  }
+  if (creditLimit !== undefined) {
+    if (Number(creditLimit) < 0) return res.status(400).json({ error: "Credit limit cannot be negative" });
+    user.creditLimit = Number(creditLimit);
   }
   if (name !== undefined && name.trim()) user.name = name.trim();
   if (phone !== undefined) {
@@ -224,6 +231,68 @@ router.patch("/users/:id/payment-status", async (req, res) => {
   await user.save();
 
   res.json({ user: summarize(user), transaction });
+});
+
+router.get("/requests", async (req, res) => {
+  const filter = req.query.status ? { status: req.query.status } : {};
+  const requests = await LoanRequest.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .populate("user", "name phone principal creditLimit");
+
+  res.json({
+    requests: requests.map((r) => ({
+      id: r._id,
+      amount: r.amount,
+      note: r.note,
+      status: r.status,
+      createdAt: r.createdAt,
+      user: r.user && {
+        id: r.user._id,
+        name: r.user.name,
+        phone: r.user.phone,
+        principal: r.user.principal,
+        creditLimit: r.user.creditLimit,
+      },
+    })),
+  });
+});
+
+router.patch("/requests/:id", async (req, res) => {
+  const request = await LoanRequest.findById(req.params.id);
+  if (!request) return res.status(404).json({ error: "Request not found" });
+  if (request.status !== "pending") return res.status(409).json({ error: "This request has already been decided" });
+
+  const { action } = req.body || {};
+  if (!["approve", "reject"].includes(action)) return res.status(400).json({ error: "Invalid action" });
+
+  const user = await User.findById(request.user);
+  if (!user) return res.status(404).json({ error: "Borrower not found" });
+
+  await accrueInterest(user, req.user._id);
+
+  let transaction = null;
+
+  if (action === "approve") {
+    user.principal = Math.round((user.principal + request.amount) * 100) / 100;
+    await user.save();
+
+    transaction = await Transaction.create({
+      user: user._id,
+      type: "disbursement",
+      amount: request.amount,
+      note: request.note ? `Top-up approved: ${request.note}` : "Top-up approved",
+      principalAfter: user.principal,
+      createdBy: req.user._id,
+    });
+  }
+
+  request.status = action === "approve" ? "approved" : "rejected";
+  request.decidedBy = req.user._id;
+  request.decidedAt = new Date();
+  await request.save();
+
+  res.json({ request, user: summarize(user), transaction });
 });
 
 export default router;

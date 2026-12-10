@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Wallet, Percent, CalendarClock, Settings2, Receipt, History, BadgeCheck } from "lucide-react";
+import { ArrowLeft, Wallet, Percent, CalendarClock, Settings2, Receipt, History, BadgeCheck, Banknote } from "lucide-react";
 import { api, apiErrorMessage } from "../../lib/api";
 import { formatDate, formatMoney, TRANSACTION_LABELS } from "../../lib/format";
 import AppHeader from "../../components/AppHeader";
@@ -54,6 +54,7 @@ export default function AdminUserDetail() {
         billingDay: data.user.billingDay,
         isActive: data.user.isActive,
         phone: data.user.phone,
+        creditLimit: data.user.creditLimit,
       });
     } catch (err) {
       setLoadError(apiErrorMessage(err, "Could not load this borrower"));
@@ -75,6 +76,8 @@ export default function AdminUserDetail() {
     if (roi < 0) return setSettingsError("Interest rate cannot be negative");
     if (day < 1 || day > 28) return setSettingsError("Billing day must be between 1 and 28");
     if (!/^\d{10}$/.test(settings.phone)) return setSettingsError("Phone must be exactly 10 digits");
+    const limit = Number(settings.creditLimit);
+    if (limit < 0) return setSettingsError("Credit limit cannot be negative");
 
     setSettingsSaving(true);
     try {
@@ -83,6 +86,7 @@ export default function AdminUserDetail() {
         billingDay: day,
         isActive: settings.isActive,
         phone: settings.phone,
+        creditLimit: limit,
       });
       setUser(data.user);
       setSettingsSaved(true);
@@ -195,10 +199,16 @@ export default function AdminUserDetail() {
             <h1 className="text-xl font-semibold text-foreground">{user.name}</h1>
             <p className="mt-1 font-mono text-sm text-muted-foreground">{user.phone}</p>
 
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard icon={Wallet} label="Outstanding principal" value={formatMoney(user.principal)} />
               <StatCard icon={Percent} label="Interest rate" value={`${user.roiPercent}% / month`} hint={`≈ ${formatMoney(user.interestDue)} this cycle`} />
               <StatCard icon={CalendarClock} label="Next due date" value={formatDate(user.dueDate)} tone="warning" />
+              <StatCard
+                icon={Banknote}
+                label="Credit limit"
+                value={formatMoney(user.creditLimit)}
+                hint={`${formatMoney(Math.max(0, user.creditLimit - user.principal))} available`}
+              />
             </div>
 
             <section className="mt-6 rounded-xl border border-border bg-surface p-5">
@@ -350,6 +360,18 @@ export default function AdminUserDetail() {
                       />
                     </Field>
                   </div>
+
+                  <Field label="Credit limit (₹)" id="set-limit" hint="Max total principal this borrower can reach via requests">
+                    <input
+                      id="set-limit"
+                      className={`${inputClass} font-mono`}
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value={settings.creditLimit}
+                      onChange={(e) => setSettings((s) => ({ ...s, creditLimit: e.target.value }))}
+                    />
+                  </Field>
 
                   <label className="flex items-center gap-2.5 text-sm text-foreground">
                     <input

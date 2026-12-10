@@ -4,7 +4,7 @@ import Field, { inputClass } from "../../components/Field";
 import Button from "../../components/Button";
 import Modal from "../../components/Modal";
 
-const initial = { name: "", phone: "", password: "", principal: "", roiPercent: "4", billingDay: "1" };
+const initial = { name: "", phone: "", password: "", principal: "", roiPercent: "4", billingDay: "1", creditLimit: "200000" };
 
 export default function NewBorrowerModal({ onClose, onCreated }) {
   const [form, setForm] = useState(initial);
@@ -35,6 +35,7 @@ export default function NewBorrowerModal({ onClose, onCreated }) {
         principal: form.principal ? Number(form.principal) : 0,
         roiPercent: Number(form.roiPercent),
         billingDay: day,
+        creditLimit: form.creditLimit ? Number(form.creditLimit) : 200000,
       });
       onCreated(data.user);
     } catch (err) {
@@ -109,18 +110,32 @@ export default function NewBorrowerModal({ onClose, onCreated }) {
           </Field>
         </div>
 
-        <Field label="Billing day of month" id="nb-day" hint="1–28">
-          <input
-            id="nb-day"
-            className={`${inputClass} font-mono`}
-            type="number"
-            min="1"
-            max="28"
-            value={form.billingDay}
-            onChange={(e) => update("billingDay", e.target.value)}
-            required
-          />
-        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Billing day of month" id="nb-day" hint="1–28">
+            <input
+              id="nb-day"
+              className={`${inputClass} font-mono`}
+              type="number"
+              min="1"
+              max="28"
+              value={form.billingDay}
+              onChange={(e) => update("billingDay", e.target.value)}
+              required
+            />
+          </Field>
+
+          <Field label="Credit limit (₹)" id="nb-limit">
+            <input
+              id="nb-limit"
+              className={`${inputClass} font-mono`}
+              type="number"
+              min="0"
+              step="1000"
+              value={form.creditLimit}
+              onChange={(e) => update("creditLimit", e.target.value)}
+            />
+          </Field>
+        </div>
 
         {error ? (
           <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
