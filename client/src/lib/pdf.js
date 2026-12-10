@@ -40,9 +40,16 @@ export function downloadStatementPdf({ user, transactions }) {
       `${INCREASES_DEBT.has(t.type) ? "+" : "-"}${formatMoneyPdf(t.amount)}`,
       formatMoneyPdf(t.principalAfter),
     ]),
-    styles: { fontSize: 8 },
+    styles: { fontSize: 8, cellPadding: 3 },
     headStyles: { fillColor: [15, 23, 42] },
-    columnStyles: { 4: { halign: "right" }, 5: { halign: "right" } },
+    columnStyles: {
+      0: { cellWidth: 32 },
+      1: { cellWidth: 22 },
+      2: { cellWidth: 24 },
+      3: { cellWidth: "auto" },
+      4: { cellWidth: 30, halign: "right" },
+      5: { cellWidth: 29, halign: "right" },
+    },
   });
 
   const fileSafeName = user.name.replace(/[^a-z0-9]+/gi, "_").toLowerCase();
