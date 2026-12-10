@@ -52,7 +52,7 @@ export default function Login() {
           </span>
           <div>
             <h1 className="text-xl font-semibold tracking-tight text-foreground">Splice</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Fintech-grade tracking for personal loans.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Instant personal loans. No paperwork.</p>
           </div>
         </div>
 
