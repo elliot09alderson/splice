@@ -49,7 +49,12 @@ export default function AdminUserDetail() {
       const { data } = await api.get(`/admin/users/${id}`);
       setUser(data.user);
       setTransactions(data.transactions);
-      setSettings({ roiPercent: data.user.roiPercent, billingDay: data.user.billingDay, isActive: data.user.isActive });
+      setSettings({
+        roiPercent: data.user.roiPercent,
+        billingDay: data.user.billingDay,
+        isActive: data.user.isActive,
+        phone: data.user.phone,
+      });
     } catch (err) {
       setLoadError(apiErrorMessage(err, "Could not load this borrower"));
     }
@@ -69,6 +74,7 @@ export default function AdminUserDetail() {
     const day = Number(settings.billingDay);
     if (roi < 0) return setSettingsError("Interest rate cannot be negative");
     if (day < 1 || day > 28) return setSettingsError("Billing day must be between 1 and 28");
+    if (!/^\d{10}$/.test(settings.phone)) return setSettingsError("Phone must be exactly 10 digits");
 
     setSettingsSaving(true);
     try {
@@ -76,6 +82,7 @@ export default function AdminUserDetail() {
         roiPercent: roi,
         billingDay: day,
         isActive: settings.isActive,
+        phone: settings.phone,
       });
       setUser(data.user);
       setSettingsSaved(true);
@@ -308,6 +315,17 @@ export default function AdminUserDetail() {
                 </div>
 
                 <form onSubmit={saveSettings} className="flex flex-col gap-4" noValidate>
+                  <Field label="Phone number" id="set-phone" hint="Used to log in">
+                    <input
+                      id="set-phone"
+                      className={`${inputClass} font-mono`}
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={settings.phone}
+                      onChange={(e) => setSettings((s) => ({ ...s, phone: e.target.value.replace(/\D/g, "").slice(0, 10) }))}
+                    />
+                  </Field>
+
                   <div className="grid grid-cols-2 gap-4">
                     <Field label="Interest rate (%/mo)" id="set-roi">
                       <input

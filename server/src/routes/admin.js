@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import Transaction from "../models/Transaction.js";
 import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { monthlyInterest, nextDueDate, lateFeeAmount, LATE_FEE_PERCENT } from "../utils/interest.js";
+import { accrueInterest } from "../services/interestAccrual.js";
 
 const router = Router();
 router.use(requireAuth, requireAdmin);
@@ -25,6 +26,9 @@ function summarize(user) {
 
 router.get("/overview", async (req, res) => {
   const users = await User.find({ role: "user" });
+  for (const u of users) {
+    await accrueInterest(u, req.user._id);
+  }
   const totalPrincipal = users.reduce((sum, u) => sum + u.principal, 0);
   const totalInterestDue = users.reduce((sum, u) => sum + monthlyInterest(u.principal, u.roiPercent), 0);
   res.json({
@@ -36,6 +40,9 @@ router.get("/overview", async (req, res) => {
 
 router.get("/users", async (req, res) => {
   const users = await User.find({ role: "user" }).sort({ createdAt: -1 });
+  for (const u of users) {
+    await accrueInterest(u, req.user._id);
+  }
   res.json({ users: users.map(summarize) });
 });
 
@@ -81,6 +88,8 @@ router.get("/users/:id", async (req, res) => {
   const user = await User.findOne({ _id: req.params.id, role: "user" });
   if (!user) return res.status(404).json({ error: "User not found" });
 
+  await accrueInterest(user, req.user._id);
+
   const transactions = await Transaction.find({ user: user._id })
     .sort({ date: -1 })
     .limit(50)
@@ -104,7 +113,9 @@ router.patch("/users/:id", async (req, res) => {
   const user = await User.findOne({ _id: req.params.id, role: "user" });
   if (!user) return res.status(404).json({ error: "User not found" });
 
-  const { roiPercent, billingDay, name, isActive, password } = req.body || {};
+  await accrueInterest(user, req.user._id);
+
+  const { roiPercent, billingDay, name, phone, isActive, password } = req.body || {};
 
   if (roiPercent !== undefined) {
     if (Number(roiPercent) < 0) return res.status(400).json({ error: "ROI cannot be negative" });
@@ -116,6 +127,13 @@ router.patch("/users/:id", async (req, res) => {
     user.billingDay = day;
   }
   if (name !== undefined && name.trim()) user.name = name.trim();
+  if (phone !== undefined) {
+    const cleanPhone = String(phone).trim();
+    if (!/^\d{10}$/.test(cleanPhone)) return res.status(400).json({ error: "Phone must be exactly 10 digits" });
+    const existing = await User.findOne({ phone: cleanPhone, _id: { $ne: user._id } });
+    if (existing) return res.status(409).json({ error: "Another user already has this phone number" });
+    user.phone = cleanPhone;
+  }
   if (isActive !== undefined) user.isActive = Boolean(isActive);
   if (password !== undefined) {
     if (!/^\d{6}$/.test(password)) return res.status(400).json({ error: "Password must be exactly 6 digits" });
@@ -129,6 +147,8 @@ router.patch("/users/:id", async (req, res) => {
 router.post("/users/:id/transactions", async (req, res) => {
   const user = await User.findOne({ _id: req.params.id, role: "user" });
   if (!user) return res.status(404).json({ error: "User not found" });
+
+  await accrueInterest(user, req.user._id);
 
   const { type, amount, note = "", date } = req.body || {};
   const validTypes = ["disbursement", "repayment", "interest_charge", "adjustment"];
@@ -146,6 +166,16 @@ router.post("/users/:id/transactions", async (req, res) => {
   else if (type === "adjustment") delta = amt;
 
   user.principal = Math.max(0, Math.round((user.principal + delta) * 100) / 100);
+
+  const txDate = date ? new Date(date) : new Date();
+
+  // A disbursement establishes when interest should start counting from — anchor
+  // accrual to the earliest known disbursement so monthly interest isn't missed
+  // (or double-charged) when a backdated loan is entered after the fact.
+  if (type === "disbursement" && txDate < user.lastInterestAccrualAt) {
+    user.lastInterestAccrualAt = txDate;
+  }
+
   await user.save();
 
   const transaction = await Transaction.create({
@@ -155,7 +185,7 @@ router.post("/users/:id/transactions", async (req, res) => {
     note,
     principalAfter: user.principal,
     createdBy: req.user._id,
-    date: date ? new Date(date) : new Date(),
+    date: txDate,
   });
 
   res.status(201).json({ transaction, user: summarize(user) });
@@ -164,6 +194,8 @@ router.post("/users/:id/transactions", async (req, res) => {
 router.patch("/users/:id/payment-status", async (req, res) => {
   const user = await User.findOne({ _id: req.params.id, role: "user" });
   if (!user) return res.status(404).json({ error: "User not found" });
+
+  await accrueInterest(user, req.user._id);
 
   const { status } = req.body || {};
   if (!["pending", "paid", "late"].includes(status)) {

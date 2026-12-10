@@ -19,6 +19,11 @@ const userSchema = new mongoose.Schema(
     // admin-tracked status of the current billing cycle's EMI/interest payment
     paymentStatus: { type: String, enum: ["pending", "paid", "late"], default: "pending" },
 
+    // internal cursor: interest has been posted as a transaction up through this date.
+    // Automatically catches up (posts one interest_charge per elapsed cycle) whenever
+    // the account is next read, so monthly interest never needs manual entry.
+    lastInterestAccrualAt: { type: Date, default: Date.now },
+
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

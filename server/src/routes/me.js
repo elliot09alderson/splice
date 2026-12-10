@@ -2,11 +2,14 @@ import { Router } from "express";
 import Transaction from "../models/Transaction.js";
 import { requireAuth } from "../middleware/auth.js";
 import { monthlyInterest, nextDueDate } from "../utils/interest.js";
+import { accrueInterest } from "../services/interestAccrual.js";
 
 const router = Router();
 
 router.get("/dashboard", requireAuth, async (req, res) => {
   const user = req.user;
+  await accrueInterest(user, user._id);
+
   const transactions = await Transaction.find({ user: user._id })
     .sort({ date: -1 })
     .limit(5)
@@ -32,6 +35,8 @@ router.get("/dashboard", requireAuth, async (req, res) => {
 
 router.get("/transactions", requireAuth, async (req, res) => {
   const user = req.user;
+  await accrueInterest(user, user._id);
+
   const transactions = await Transaction.find({ user: user._id })
     .sort({ date: -1 })
     .limit(500)
