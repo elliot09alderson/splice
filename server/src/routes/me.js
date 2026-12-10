@@ -17,7 +17,7 @@ router.get("/dashboard", requireAuth, async (req, res) => {
   await accrueInterest(user, user._id);
 
   const [transactions, pendingRequest, disbursementDate] = await Promise.all([
-    Transaction.find({ user: user._id }).sort({ date: -1 }).limit(5).populate("createdBy", "name role"),
+    Transaction.find({ user: user._id }).sort({ date: -1, createdAt: 1 }).limit(5).populate("createdBy", "name role"),
     LoanRequest.findOne({ user: user._id, status: "pending" }).sort({ createdAt: -1 }),
     getDisbursementDate(user._id),
   ]);
@@ -79,7 +79,7 @@ router.get("/transactions", requireAuth, async (req, res) => {
   await accrueInterest(user, user._id);
 
   const transactions = await Transaction.find({ user: user._id })
-    .sort({ date: -1 })
+    .sort({ date: -1, createdAt: 1 })
     .limit(500)
     .populate("createdBy", "name role");
 
